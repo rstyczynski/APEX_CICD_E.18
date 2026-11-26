@@ -93,6 +93,7 @@ jobs:
           git clone https://github.com/utPLSQL/utPLSQL.git "$RUNNER_TEMP/utplsql"
           git -C "$RUNNER_TEMP/utplsql" checkout 072dfbc1d0ed37f8da9c0ff87823906483ea3887
           docker cp "$RUNNER_TEMP/utplsql/source" e17-author:/tmp/utplsql
+          docker exec --user root e17-author chown -R oracle:oinstall /tmp/utplsql
           docker exec -i --workdir /tmp/utplsql e17-author sqlplus -s / as sysdba <<'SQL' > result/utplsql-install.log
           whenever sqlerror exit failure
           alter session set container=FREEPDB1;
