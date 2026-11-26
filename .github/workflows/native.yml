@@ -105,19 +105,26 @@ jobs:
           for file in backend-bootstrap.sql backend-api.sql backend-tests.sql; do
             docker cp "$file" "e17-author:/tmp/$file"
           done
-          docker exec -i e17-author sqlplus -s / as sysdba <<'SQL' > result/utplsql-tests.log
+          docker exec -i e17-author sqlplus -s / as sysdba <<SQL > result/backend-bootstrap.log
           whenever sqlerror exit failure
+          set echo off verify off
           alter session set container=FREEPDB1;
-          set serveroutput on
           @/tmp/backend-bootstrap.sql
-          alter session set current_schema=E5_TEST;
+          alter user e5_test identified by "${NATIVE_PASSWORD}";
+          exit
+          SQL
+          docker exec -i e17-author sqlplus -s /nolog <<SQL > result/utplsql-tests.log
+          whenever sqlerror exit failure
+          set echo off verify off
+          connect e5_test/${NATIVE_PASSWORD}@//localhost:1521/FREEPDB1
+          set serveroutput on
           @/tmp/backend-api.sql
           @/tmp/backend-tests.sql
           exec ut3.ut.run('E5_TEST.TEST_HELLO_ENTRY_API');
           exit
           SQL
           cat result/utplsql-tests.log
-          grep -E '5 tests, 0 failed' result/utplsql-tests.log
+          grep -E '5 tests, 0 failed, 0 errored' result/utplsql-tests.log
       - name: Acquire checksum pinned APEX
         run: python3 provision_host.py apex-download
       - name: Install APEX natively
